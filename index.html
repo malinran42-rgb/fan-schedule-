@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>追星日程 · Fan Schedule</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#1b1035,#3b1d6e 55%,#7c5dfa);min-height:100vh;color:#fff;padding:24px 16px 48px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:30px;text-align:center;margin:16px 0 6px}
+.sub{text-align:center;opacity:.8;margin-bottom:24px;font-size:14px}
+.card{background:rgba(255,255,255,.1);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:18px;margin-bottom:14px}
+.card h2{font-size:19px;margin-bottom:6px}
+.meta{font-size:13px;opacity:.85;line-height:1.7}
+.count{font-size:26px;font-weight:700;color:#ffd6f2;margin-top:8px}
+form.card{display:grid;gap:10px}
+input,select{width:100%;padding:12px;border-radius:12px;border:none;font-size:15px}
+button{background:#ff8fc7;color:#fff;border:none;padding:13px;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer}
+button:active{opacity:.85}
+.del{background:transparent;color:#ffb3d9;padding:4px 8px;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.empty{text-align:center;opacity:.75;padding:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>💜 追星日程</h1>
+<p class="sub">演唱会 · 生日 · 回归 · 抢票 — 一个不落，倒计时提醒你</p>
+<form class="card" id="f">
+<input id="title" placeholder="日程名称，如：首尔演唱会" required>
+<input id="date" type="datetime-local" required>
+<input id="place" placeholder="地点（可选）">
+<select id="type"><option>演唱会</option><option>抢票</option><option>生日</option><option>回归</option><option>见面会</option><option>其他</option></select>
+<button type="submit">添加日程</button>
+</form>
+<div id="list"></div>
+</div>
+<script>
+const KEY='fan-schedule-v1';
+let items=JSON.parse(localStorage.getItem(KEY)||'[]');
+const list=document.getElementById('list');
+function save(){localStorage.setItem(KEY,JSON.stringify(items))}
+function fmt(d){return new Date(d).toLocaleString('zh-CN',{month:'long',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit'})}
+function countdown(d){
+  const diff=new Date(d)-new Date();
+  if(diff<0)return '已结束';
+  const days=Math.floor(diff/864e5),h=Math.floor(diff/36e5)%24,m=Math.floor(diff/6e4)%60;
+  return days>0?`还有 ${days} 天 ${h} 小时`:`还有 ${h} 小时 ${m} 分钟`;
+}
+function render(){
+  items.sort((a,b)=>new Date(a.date)-new Date(b.date));
+  list.innerHTML=items.length?items.map((it,i)=>`
+  <div class="card"><div class="row"><div>
+  <h2>${it.type} · ${it.title}</h2>
+  <div class="meta">${fmt(it.date)}${it.place?' · '+it.place:''}</div>
+  <div class="count">${countdown(it.date)}</div>
+  </div><button class="del" onclick="del(${i})">删除</button></div></div>`).join('')
+  :'<div class="card empty">还没有日程，添加你的第一个追星日程吧 💜</div>';
+}
+function del(i){items.splice(i,1);save();render()}
+document.getElementById('f').onsubmit=e=>{
+  e.preventDefault();
+  items.push({title:title.value.trim(),date:date.value,place:place.value.trim(),type:type.value});
+  save();render();e.target.reset();
+};
+render();setInterval(render,60000);
+</script>
+</body>
+</html>
